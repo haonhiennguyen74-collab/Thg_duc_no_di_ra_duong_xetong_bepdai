@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Đỉnh Sao</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --glass-bg: rgba(255, 255, 255, 0.11);
+      --glass-border: rgba(255, 255, 255, 0.28);
+      --glass-highlight: rgba(255, 255, 255, 0.45);
+      --text-main: #f5f7ff;
+      --text-muted: rgba(235, 240, 255, 0.78);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #070b1a;
+      color: var(--text-main);
+      font-family: "Be Vietnam Pro", system-ui, sans-serif;
+    }
+
+    #scene {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 0;
+      will-change: transform;
+    }
+
+    .ui-layer {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      padding: max(18px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom));
+      pointer-events: none;
+    }
+
+    .liquid-glass {
+      position: relative;
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.18), var(--glass-bg) 45%, rgba(120, 150, 255, 0.08));
+      backdrop-filter: blur(22px) saturate(180%);
+      -webkit-backdrop-filter: blur(22px) saturate(180%);
+      border: 1px solid var(--glass-border);
+      box-shadow:
+        inset 0 1px 0 var(--glass-highlight),
+        0 14px 36px rgba(2, 6, 20, 0.45);
+      pointer-events: auto;
+    }
+
+    .nav-wrap {
+      position: relative;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      width: min(390px, 100%);
+      padding: 5px;
+      border-radius: 999px;
+      transform: translateZ(0);
+    }
+
+    .nav-indicator {
+      position: absolute;
+      top: 5px;
+      bottom: 5px;
+      left: 5px;
+      width: calc((100% - 10px) / 3);
+      border-radius: 999px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.32), rgba(255, 255, 255, 0.12));
+      border: 1px solid rgba(255, 255, 255, 0.42);
+      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.65), 0 6px 18px rgba(0, 0, 0, 0.25);
+      transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+      pointer-events: none;
+    }
+
+    .nav-btn {
+      position: relative;
+      z-index: 1;
+      border: 0;
+      background: transparent;
+      color: var(--text-muted);
+      font: 500 13.5px/1 "Be Vietnam Pro", sans-serif;
+      padding: 11px 8px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: color 240ms ease, transform 180ms ease;
+    }
+
+    .nav-btn.active { color: #ffffff; font-weight: 600; }
+    .nav-btn:active { transform: scale(0.96); }
+
+    .hero {
+      width: min(440px, 100%);
+      text-align: center;
+      margin-top: -8vh;
+      padding: 0 8px;
+    }
+
+    .hero-title {
+      font-family: "Playfair Display", Georgia, serif;
+      font-size: clamp(40px, 10vw, 58px);
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      text-shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
+    }
+
+    .hero-sub {
+      margin-top: 10px;
+      font-size: 14.5px;
+      line-height: 1.55;
+      color: var(--text-muted);
+    }
+
+    .panel {
+      margin-top: 18px;
+      padding: 16px 18px;
+      border-radius: 22px;
+      text-align: left;
+      opacity: 0;
+      transform: translateY(10px) scale(0.985);
+      transition: opacity 320ms ease, transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform, opacity;
+      pointer-events: none;
+    }
+
+    .panel.show {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+
+    .panel h3 { font-size: 15px; margin-bottom: 6px; }
+    .panel p { font-size: 13.5px; line-height: 1.55; color: var(--text-muted); }
+
+    .music-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 13px 24px;
+      border-radius: 999px;
+      border: 1px solid var(--glass-border);
+      color: #fff;
+      font: 600 14px/1 "Be Vietnam Pro", sans-serif;
+      cursor: pointer;
+      transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), border-color 240ms ease;
+      will-change: transform;
+    }
+
+    .music-btn:active { transform: scale(0.95); }
+    .music-btn.playing { border-color: rgba(255, 214, 145, 0.72); }
+
+    .bars { display: inline-flex; align-items: flex-end; gap: 3px; height: 14px; }
+    .bars i {
+      display: block;
+      width: 3px;
+      height: 14px;
+      border-radius: 999px;
+      background: #ffd996;
+      transform-origin: bottom;
+      transform: scaleY(0.32);
+      transition: transform 240ms ease;
+      will-change: transform;
+    }
+
+    .music-btn.playing .bars i:nth-child(1) { animation: eq 0.9s ease-in-out infinite; }
+    .music-btn.playing .bars i:nth-child(2) { animation: eq 0.7s ease-in-out 0.15s infinite; }
+    .music-btn.playing .bars i:nth-child(3) { animation: eq 1.05s ease-in-out 0.3s infinite; }
+
+    @keyframes eq {
+      0%, 100% { transform: scaleY(0.28); }
+      50% { transform: scaleY(1); }
+    }
+  </style>
+</head>
+<body>
+  <audio id="bgMusic" src="vietduc.mp3" loop preload="auto"></audio>
+
+  <canvas id="scene"></canvas>
+
+  <main class="ui-layer">
+    <nav class="nav-wrap liquid-glass" aria-label="Menu chính">
+      <span class="nav-indicator" id="navIndicator"></span>
+      <button class="nav-btn active" data-tab="0">Trang chủ</button>
+      <button class="nav-btn" data-tab="1">Khám phá</button>
+      <button class="nav-btn" data-tab="2">Bộ sưu tập</button>
+    </nav>
+
+    <section class="hero">
+      <h1 class="hero-title">Đỉnh Sao</h1>
+      <p class="hero-sub">Ánh vàng chạm sườn núi giữa bầu trời đêm tĩnh lặng.</p>
+      <div class="panel liquid-glass" id="tabPanel">
+        <h3 id="panelTitle"></h3>
+        <p id="panelDesc"></p>
+      </div>
+    </section>
+
+    <button class="music-btn liquid-glass" id="musicBtn" type="button">
+      <span class="bars"><i></i><i></i><i></i></span>
+      <span id="musicLabel">Bật nhạc</span>
+    </button>
+  </main>
+
+  <script>
+    const tabs = [
+      { title: "Trang chủ", desc: "Khung cảnh núi đêm với hiệu ứng Liquid Glass và chuyển động mượt theo thời gian thực." },
+      { title: "Khám phá", desc: "Các lớp sương, rặng thông và ánh rạng đông phản xạ theo độ nghiêng thiết bị hoặc con trỏ." },
+      { title: "Bộ sưu tập", desc: "Đặt file vietduc.mp3 cùng cấp với index.html trên GitHub để phát trực tiếp." }
+    ];
+    const indicator = document.getElementById("navIndicator");
+    const panel = document.getElementById("tabPanel");
+    const panelTitle = document.getElementById("panelTitle");
+    const panelDesc = document.getElementById("panelDesc");
+
+    document.querySelectorAll(".nav-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const idx = Number(btn.dataset.tab);
+        document.querySelectorAll(".nav-btn").forEach((b) => b.classList.toggle("active", b === btn));
+        indicator.style.transform = `translateX(${idx * 100}%)`;
+        if (idx === 0) {
+          panel.classList.remove("show");
+        } else {
+          panelTitle.textContent = tabs[idx].title;
+          panelDesc.textContent = tabs[idx].desc;
+          panel.classList.add("show");
+        }
+      });
+    });
+
+    const bgMusic = document.getElementById("bgMusic");
+    const musicBtn = document.getElementById("musicBtn");
+    const musicLabel = document.getElementById("musicLabel");
+    let isPlaying = false;
+    let useFallback = false;
+    let audioCtx, masterGain;
+
+    function startFallbackPad() {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      audioCtx = new Ctx();
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = 0.06;
+      masterGain.connect(audioCtx.destination);
+      [196, 293.66, 392].forEach((freq) => {
+        const osc = audioCtx.createOscillator();
+        osc.type = "sine";
+        osc.frequency.value = freq;
+        osc.connect(masterGain);
+        osc.start();
+      });
+    }
+
+    bgMusic.addEventListener("error", () => { useFallback = true; });
+
+    musicBtn.addEventListener("click", async () => {
+      if (!isPlaying) {
+        if (!useFallback) {
+          try {
+            await bgMusic.play();
+          } catch {
+            useFallback = true;
+          }
+        }
+        if (useFallback) {
+          if (!audioCtx) startFallbackPad();
+          else if (audioCtx.state === "suspended") await audioCtx.resume();
+        }
+        isPlaying = true;
+        musicBtn.classList.add("playing");
+        musicLabel.textContent = "Tắt nhạc";
+      } else {
+        bgMusic.pause();
+        if (audioCtx && audioCtx.state === "running") await audioCtx.suspend();
+        isPlaying = false;
+        musicBtn.classList.remove("playing");
+        musicLabel.textContent = "Bật nhạc";
+      }
+    });
+
+    const canvas = document.getElementById("scene");
+    const ctx = canvas.getContext("2d");
+    const off = document.createElement("canvas");
+    const octx = off.getContext("2d");
+
+    let w = 0, h = 0, dpr = 1;
+    let targetX = 0, targetY = 0, curX = 0, curY = 0;
+
+    const stars = Array.from({ length: 110 }, () => ({
+      x: Math.random(),
+      y: Math.random() * 0.68,
+      r: Math.random() * 1.6 + 0.4,
+      phase: Math.random() * Math.PI * 2,
+      speed: 0.9 + Math.random() * 1.8
+    }));
+
+    const meteors = [];
+    let meteorTimer = 1.4;
+
+    function buildMountainCache() {
+      off.width = Math.max(1, Math.floor(w * dpr));
+      off.height = Math.max(1, Math.floor(h * dpr));
+      octx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const sky = octx.createLinearGradient(0, 0, 0, h);
+      sky.addColorStop(0, "#050918");
+      sky.addColorStop(0.52, "#101c44");
+      sky.addColorStop(1, "#24224f");
+      octx.fillStyle = sky;
+      octx.fillRect(0, 0, w, h);
+
+      const haze = octx.createRadialGradient(w * 0.56, h * 0.67, 20, w * 0.56, h * 0.67, Math.max(w, h) * 0.52);
+      haze.addColorStop(0, "rgba(255, 186, 118, 0.24)");
+      haze.addColorStop(0.5, "rgba(150, 108, 175, 0.10)");
+      haze.addColorStop(1, "rgba(0, 0, 0, 0)");
+      octx.fillStyle = haze;
+      octx.fillRect(0, 0, w, h);
+
+      octx.beginPath();
+      octx.moveTo(0, h);
+      octx.lineTo(0, h * 0.72);
+      octx.lineTo(w * 0.22, h * 0.58);
+      octx.lineTo(w * 0.43, h * 0.69);
+      octx.lineTo(w * 0.74, h * 0.54);
+      octx.lineTo(w, h * 0.66);
+      octx.lineTo(w, h);
+      octx.closePath();
+      octx.fillStyle = "#19254c";
+      octx.fill();
+
+      const peakX = w * 0.58;
+      const peakY = h * 0.44;
+      const baseY = h * 0.90;
+
+      octx.beginPath();
+      octx.moveTo(w * 0.05, baseY);
+      octx.lineTo(peakX, peakY);
+      octx.lineTo(w * 0.98, baseY);
+      octx.closePath();
+      octx.fillStyle = "#1b2e5e";
+      octx.fill();
+
+      const sunGrad = octx.createLinearGradient(peakX, peakY, w * 0.85, baseY);
+      sunGrad.addColorStop(0, "#ffe09e");
+      sunGrad.addColorStop(0.45, "#f09d6b");
+      sunGrad.addColorStop(1, "#5c4d82");
+      octx.beginPath();
+      octx.moveTo(peakX, peakY);
+      octx.lineTo(w * 0.98, baseY);
+      octx.lineTo(peakX + w * 0.04, baseY);
+      octx.closePath();
+      octx.fillStyle = sunGrad;
+      octx.fill();
+
+      octx.beginPath();
+      octx.moveTo(0, h);
+      for (let x = 0; x <= w + 24; x += 24) {
+        const spike = (x % 48 === 0 ? 11 : 4) * Math.sin(x * 0.03 + 1.2);
+        const y = h * 0.85 + Math.sin(x * 0.009) * 18 - Math.abs(spike);
+        octx.lineTo(x, y);
+      }
+      octx.lineTo(w, h);
+      octx.closePath();
+      octx.fillStyle = "#060914";
+      octx.fill();
+    }
+
+    function resize() {
+      w = window.innerWidth;
+      h = window.innerHeight;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(w * dpr);
+      canvas.height = Math.floor(h * dpr);
+      buildMountainCache();
+    }
+
+    window.addEventListener("resize", resize, { passive: true });
+    window.addEventListener("pointermove", (e) => {
+      targetX = (e.clientX / Math.max(w, 1) - 0.5) * 2;
+      targetY = (e.clientY / Math.max(h, 1) - 0.5) * 2;
+    }, { passive: true });
+    window.addEventListener("deviceorientation", (e) => {
+      if (e.gamma == null || e.beta == null) return;
+      targetX = Math.max(-1, Math.min(1, e.gamma / 25));
+      targetY = Math.max(-1, Math.min(1, (e.beta - 45) / 25));
+    }, { passive: true });
+
+    resize();
+
+    let last = performance.now();
+    let elapsed = 0;
+
+    function frame(now) {
+      const dt = Math.min((now - last) / 1000, 0.033);
+      last = now;
+      elapsed += dt;
+
+      const k = 1 - Math.exp(-9 * dt);
+      curX += (targetX - curX) * k;
+      curY += (targetY - curY) * k;
+
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+
+      const px = -curX * 14;
+      const py = -curY * 9;
+      ctx.drawImage(off, px - 18, py - 12, w + 36, h + 24);
+
+      for (let i = 0; i < stars.length; i++) {
+        const s = stars[i];
+        const alpha = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(elapsed * s.speed + s.phase));
+        ctx.fillStyle = `rgba(245, 248, 255, ${alpha.toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(s.x * w + px * 0.35, s.y * h + py * 0.35, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      meteorTimer -= dt;
+      if (meteorTimer <= 0) {
+        meteorTimer = 2.4 + Math.random() * 3.2;
+        meteors.push({
+          x: Math.random() * w * 0.85,
+          y: Math.random() * h * 0.25,
+          vx: 260 + Math.random() * 140,
+          vy: 150 + Math.random() * 90,
+          life: 0.75
+        });
+      }
+      for (let i = meteors.length - 1; i >= 0; i--) {
+        const m = meteors[i];
+        m.x += m.vx * dt;
+        m.y += m.vy * dt;
+        m.life -= dt;
+        if (m.life <= 0) { meteors.splice(i, 1); continue; }
+        ctx.strokeStyle = `rgba(255, 236, 198, ${(m.life / 0.75) * 0.85})`;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(m.x, m.y);
+        ctx.lineTo(m.x - m.vx * 0.14, m.y - m.vy * 0.14);
+        ctx.stroke();
+      }
+
+      requestAnimationFrame(frame);
+    }
+
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>
